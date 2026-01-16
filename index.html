@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Simple Past Tense Flipbook</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+<style>
+:root {
+  --primary:#6a5acd;
+  --secondary:#b19cd9;
+  --correct:#4caf50;
+  --wrong:#f44336;
+  --bg:linear-gradient(135deg,#6a5acd,#b19cd9);
+}
+
+body{
+  margin:0;
+  min-height:100vh;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  background:var(--bg);
+  font-family:"Segoe UI",sans-serif;
+}
+
+.game{
+  width:360px;
+  background:rgba(255,255,255,0.15);
+  padding:16px;
+  border-radius:20px;
+  box-shadow:0 10px 30px rgba(0,0,0,.25);
+}
+
+.header{
+  display:flex;
+  justify-content:space-between;
+  color:white;
+  margin-bottom:12px;
+}
+
+.score{
+  background:rgba(255,255,255,.3);
+  padding:4px 10px;
+  border-radius:12px;
+}
+
+.card-container{
+  perspective:1000px;
+}
+
+.card{
+  height:360px;
+  background:white;
+  border-radius:20px;
+  transform-style:preserve-3d;
+  transition:transform .8s;
+  position:relative;
+}
+
+.card.flipped{
+  transform:rotateY(180deg);
+}
+
+.face{
+  position:absolute;
+  inset:0;
+  backface-visibility:hidden;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  padding:16px;
+}
+
+.back{
+  transform:rotateY(180deg);
+  background:#f4f1fb;
+  border-radius:20px;
+}
+
+svg{
+  width:80px;
+  height:80px;
+  margin-bottom:8px;
+  fill:var(--primary);
+}
+
+.verb{
+  font-size:26px;
+  font-weight:bold;
+}
+
+.sentence{
+  font-size:15px;
+  text-align:center;
+  margin:8px 0;
+}
+
+.options{
+  width:100%;
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+}
+
+.option{
+  border:none;
+  padding:10px;
+  border-radius:12px;
+  cursor:pointer;
+  font-size:16px;
+}
+
+.option.correct{background:var(--correct);color:white;}
+.option.wrong{background:var(--wrong);color:white;}
+
+.feedback{
+  font-size:18px;
+  font-weight:bold;
+  color:var(--primary);
+  text-align:center;
+}
+
+.next{
+  margin-top:12px;
+  width:100%;
+  padding:12px;
+  font-size:18px;
+  border:none;
+  border-radius:14px;
+  background:var(--primary);
+  color:white;
+  cursor:pointer;
+}
+</style>
+</head>
+
+<body>
+
+<div class="game">
+  <div class="header">
+    <div>Simple Past</div>
+    <div class="score">Score: <span id="score">0</span></div>
+  </div>
+
+  <div class="card-container">
+    <div class="card" id="card">
+      <div class="face front">
+        <div id="icon"></div>
+        <div class="verb" id="verb"></div>
+        <div class="sentence" id="sentence"></div>
+        <div class="options" id="options"></div>
+      </div>
+
+      <div class="face back">
+        <div class="feedback" id="feedback"></div>
+      </div>
+    </div>
+  </div>
+
+  <button class="next" id="next">Next</button>
+</div>
+
+<script>
+const verbs=[
+ {b:"go",p:"went",s:"I ___ to school.",i:"🚶"},
+ {b:"eat",p:"ate",s:"I ___ an apple.",i:"🍎"},
+ {b:"play",p:"played",s:"I ___ football.",i:"⚽"},
+ {b:"see",p:"saw",s:"I ___ a cat.",i:"🐱"},
+ {b:"run",p:"ran",s:"I ___ fast.",i:"🏃"},
+ {b:"read",p:"read",s:"I ___ a book.",i:"📘"},
+ {b:"write",p:"wrote",s:"I ___ my name.",i:"✏️"},
+ {b:"drink",p:"drank",s:"I ___ water.",i:"🥤"},
+ {b:"sleep",p:"slept",s:"I ___ early.",i:"🛌"},
+ {b:"sing",p:"sang",s:"I ___ a song.",i:"🎵"},
+ {b:"buy",p:"bought",s:"I ___ toys.",i:"🧸"},
+ {b:"make",p:"made",s:"I ___ a cake.",i:"🎂"},
+ {b:"take",p:"took",s:"I ___ a bus.",i:"🚌"},
+ {b:"come",p:"came",s:"I ___ home.",i:"🏠"},
+ {b:"draw",p:"drew",s:"I ___ a house.",i:"🏡"},
+ {b:"give",p:"gave",s:"I ___ a gift.",i:"🎁"},
+ {b:"build",p:"built",s:"I ___ a tower.",i:"🧱"},
+ {b:"teach",p:"taught",s:"I ___ kids.",i:"👩‍🏫"},
+ {b:"think",p:"thought",s:"I ___ hard.",i:"💭"},
+ {b:"find",p:"found",s:"I ___ my keys.",i:"🔑"},
+ {b:"walk",p:"walked",s:"I ___ home.",i:"🚶‍♂️"},
+ {b:"open",p:"opened",s:"I ___ the door.",i:"🚪"},
+ {b:"close",p:"closed",s:"I ___ the window.",i:"🪟"},
+ {b:"help",p:"helped",s:"I ___ my mom.",i:"🤝"},
+ {b:"listen",p:"listened",s:"I ___ to music.",i:"🎧"},
+ {b:"clean",p:"cleaned",s:"I ___ my room.",i:"🧹"},
+ {b:"cook",p:"cooked",s:"I ___ dinner.",i:"🍳"},
+ {b:"jump",p:"jumped",s:"I ___ high.",i:"🤸"},
+ {b:"learn",p:"learned",s:"I ___ English.",i:"📚"},
+ {b:"talk",p:"talked",s:"I ___ to friends.",i:"🗣️"}
+];
+
+let i=0,score=0;
+const verbEl=document.getElementById("verb");
+const sentEl=document.getElementById("sentence");
+const optEl=document.getElementById("options");
+const scoreEl=document.getElementById("score");
+const card=document.getElementById("card");
+const feedback=document.getElementById("feedback");
+const icon=document.getElementById("icon");
+
+function load(){
+  card.classList.remove("flipped");
+  optEl.innerHTML="";
+  const v=verbs[i];
+  verbEl.textContent=v.b;
+  sentEl.textContent=v.s;
+  icon.innerHTML=`<svg viewBox="0 0 100 100"><text x="50%" y="60%" text-anchor="middle" font-size="50">${v.i}</text></svg>`;
+  let choices=[v.p];
+  while(choices.length<3){
+    let r=verbs[Math.floor(Math.random()*verbs.length)].p;
+    if(!choices.includes(r))choices.push(r);
+  }
+  choices.sort(()=>Math.random()-.5);
+  choices.forEach(c=>{
+    const b=document.createElement("button");
+    b.className="option";
+    b.textContent=c;
+    b.onclick=()=>check(b,c===v.p,v.p);
+    optEl.appendChild(b);
+  });
+}
+
+function check(btn,ok,correct){
+  if(ok){
+    btn.classList.add("correct");
+    score+=10;
+    scoreEl.textContent=score;
+    feedback.textContent=`Correct! "${correct}" is the past tense.`;
+    card.classList.add("flipped");
+  }else{
+    btn.classList.add("wrong");
+  }
+}
+
+document.getElementById("next").onclick=()=>{
+  i=(i+1)%verbs.length;
+  load();
+};
+
+load();
+</script>
+</body>
+</html>
